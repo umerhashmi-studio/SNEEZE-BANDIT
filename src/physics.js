@@ -18,6 +18,7 @@ export function load(s,key){
   return true;
 }
 export function goal(s){
+  if(s.done)return [s.room===2?"Pineapple delivered!":"Room clear!",null,0,0];
   if(s.room===0)return s.step?['Bounce off the spring into bell 2','chicken',7.4,.52]:
     ['Hit the brass bell','chicken',8.8,2.2];
   if(s.room===1)return [
@@ -103,10 +104,12 @@ export function resolve(s,b,result){
   }
 }
 export function trace(s,key,a,p){
+  const forecast={...s};
   const b=launch(key,a,p), points=[[b.x,b.y]];
   let result;
   for(let i=0;i<185 && !result;i++){
-    result=advance(s,b);
+    tick(forecast,dt);
+    result=advance(forecast,b);
     if(i%3===2 || result)points.push([b.x,b.y]);
   }
   return {points,result,b};

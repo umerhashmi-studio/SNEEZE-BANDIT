@@ -79,7 +79,7 @@ export function prop(p,k){
  return a;
 }
 function pippo(scene){
- const root=group(scene,1.32,0,.15),body=group(root),head=group(body);
+ const root=group(scene,1.47,0,.15),body=group(root),head=group(body);
  const ears=[],eyes=[],arms=[],feet=[],tails=[];
  for(let j of [-1,1]){
   let foot=group(root,j*.374,.206,j*.28);
@@ -166,9 +166,9 @@ function pippo(scene){
   arms.forEach((a,i)=>a.rotation.z=(i?1:-1)*(.278+.53*charge+.696*recoil+.093*sin(t*5)*amp));
   tails.forEach((a,i)=>a.rotation.z=amp*(sin(t*7-i)*.11-.41*lag-.19*charge)+i*.128);
   const extend=aim||kick<.175, ax=extend?angle:.88+.21*sin(t*3)-lag*1.4;
-  const endX=extend?1.68-head.position.x-body.position.x:1.382+.096*breath;
+  const endX=extend?1.53-head.position.x-body.position.x:1.382+.096*breath;
   const endY=extend?1.55-head.position.y-body.position.y+.079:-.055-lag*.457+.098*sin(4*t);
-  let prev;
+  
   function xy(u){
    let v=1-u;
    return [.532*v**3+3*.89*u*v*v+3*(endX-.335*cos(ax))*u*u*v+endX*u**3,
@@ -318,23 +318,38 @@ export function createArt(canvas,icons){
   const width=Math.round(Math.min(1920,canvas.clientWidth*Math.min(2,devicePixelRatio)));
   if(width && canvas.width!==width)renderer.setSize(width,Math.round(width*9/16),false);
   const play=room===2,stock=room===1,active=!!s.alarm;
+  const age=motion?(v.tag?.age??9):9;
+  const reaction=v.tag?.result,smash=reaction==='seam'&&age<.37;
+  const escape=motion&&play&&s.done?Math.max(0,1.02-transition):0;
+  const surprised=active&&motion?Math.max(0,1-(8-s.alarm)/.52):0;
   pose(t,angle,aim,inhale,shotAge,transition,!motion);
-  boxes.visible=shade[1].visible=stock?!step:play&&route!=='ramp';
+  boxes.visible=shade[1].visible=smash||(stock?!step:play&&route!=='ramp');
+  boxes.rotation.z=reaction==='dent'&&age<.4?sin(age*35)*(.4-age)*.15:0;
+  boxes.scale.y=smash?1-(age/.37)**2:1;
+  boxes.children.forEach((part,i)=>{part.rotation.z=smash?(i>1?-1:1)*age*2.3:0});
+  boxes.position.x=7.627+(smash?age*1.78:0);
   bells.forEach((b,i)=>{b.visible=!room && i===step;b.rotation.z=.053*sin(t*3)});
   sw.visible=stock&&step===1;trolley.visible=shade[4].visible=stock&&step===2;
+  trolley.rotation.z=transition&&reaction==='cart'&&motion?-Math.min(age*2.3,.94):0;
+  trolley.children.at(-1).position.y=.808+(transition&&stock&&motion?1.42*sin(age*2.57):0);
   hoop.visible=stock&&step===2||play&&!route; hoop.rotation.y=.38*sin(t*4);
   pad.visible=shade[5].visible=(!room&&step===1)||play&&route==='spring';
   shade[5].position.x=pad.position.x=play?5.3:7.4;
+  car.v.position.x=14.66+escape*escape*7.2;
+  car.v.position.y=escape?.07*sin(escape*22):0;
+  shade[2].position.x=car.v.position.x;
   car.v.visible=car.ramp.visible=shade[2].visible=robot.bot.visible=shade[3].visible=play;
-  car.door.rotation.x=route&&!s.done?-2.27:0;
+  const open=route?(s.done?Math.max(0,1-age*3.6):(['seam','ring'].includes(reaction)?Math.min(1,age*4.4):1)):0;
+  car.door.rotation.x=-2.27*open;
+  car.ramp.scale.x=Math.max(.003,open);
   car.ramp.visible=play&&route==='ramp';
-  shade[3].position.x=robot.bot.position.x=active?11.86:botX;
-  robot.bot.position.y=active?.45+.16*sin(t*8):0;
-  robot.core.rotation.y=active?.62:-.62;
+  shade[3].position.x=robot.bot.position.x=active?10.36+surprised*.5:botX;
+  robot.bot.position.y=active?1.12+.12*sin(t*8)+.44*sin(pi*surprised):0;
+  robot.core.rotation.y=active?.62+surprised*pi*2:-.62;
   robot.core.rotation.z=.08*sin(t*5)+(active?.34:0);
   robot.siren.material=active?ice:sin(t*8)>0?lightRed:mat(scarf);
   robot.pupil.position.x=.042*sin(t*4);
-  robot.hat.visible=active;
+  robot.hat.visible=active;robot.hat.position.y=.981+.31*surprised;
   shade[6].visible=!!shot;
   for(const k in props){
    const o=props[k];o.visible=shot?.key===k;if(!o.visible)continue;
